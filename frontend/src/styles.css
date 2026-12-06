@@ -713,6 +713,57 @@ textarea:focus {
   color: #0f172a;
 }
 
+/* Tabs & Guichets */
+.tabs,
+.auth-switch {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.auth-switch {
+  margin-bottom: 1rem;
+  justify-content: center;
+}
+
+.tab-btn {
+  padding: 0.48rem 0.9rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: #475569;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tab-btn:hover {
+  background: #f1f5f9;
+}
+
+.tab-btn-active {
+  background: #eff6ff;
+  color: var(--primary);
+  border-color: #bfdbfe;
+}
+
+.guichet-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+}
+
+.guichet-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #f8fafc;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .stats-grid {

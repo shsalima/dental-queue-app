@@ -7,6 +7,7 @@ const ROLE_LABELS = {
   admin: 'Administrateur',
   receptionist: 'Réceptionniste',
   dentist: 'Dentiste',
+  patient: 'Patient',
 };
 
 export default function DashboardLayout() {
@@ -21,16 +22,24 @@ export default function DashboardLayout() {
     navigate('/login', { replace: true });
   };
 
-  const navItems = [
-    { to: '/', label: 'Tableau de bord', end: true },
-    { to: '/queue', label: 'File d’attente' },
-    { to: '/consultations', label: 'Consultations du jour' },
-    { to: '/patients', label: 'Patients' },
-    { to: '/statistics', label: 'Statistiques' },
-  ];
+  const isPatient = user?.role === 'patient';
+
+  const navItems = isPatient
+    ? [
+        { to: '/', label: 'Mon espace', end: true },
+        { to: '/queue', label: 'Mes tickets' },
+        { to: '/consultations', label: 'Mes consultations' },
+      ]
+    : [
+        { to: '/', label: 'Tableau de bord', end: true },
+        { to: '/queue', label: 'File d’attente' },
+        { to: '/consultations', label: 'Consultations du jour' },
+        { to: '/patients', label: 'Patients' },
+        { to: '/statistics', label: 'Statistiques' },
+      ];
 
   if (user?.role === 'admin') {
-    navItems.push({ to: '/staff', label: 'Équipe & Paramètres' });
+    navItems.push({ to: '/staff', label: 'Administration' });
   }
 
   return (

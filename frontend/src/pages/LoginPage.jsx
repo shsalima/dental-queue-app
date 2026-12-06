@@ -1,15 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { clearAuthError, loginUser } from '../store/authSlice';
+import { clearAuthError, loginUser, registerPatient } from '../store/authSlice';
 
 export default function LoginPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { token, loading, error } = useSelector((state) => state.auth);
 
+  const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [regForm, setRegForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    date_of_birth: '',
+    gender: '',
+  });
 
   useEffect(() => {
     if (token) {
@@ -17,11 +26,25 @@ export default function LoginPage() {
     }
   }, [token, navigate]);
 
-  const handleSubmit = async (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     dispatch(clearAuthError());
     const result = await dispatch(loginUser({ email, password }));
     if (loginUser.fulfilled.match(result)) {
+      navigate('/', { replace: true });
+    }
+  };
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    dispatch(clearAuthError());
+    const payload = {
+      ...regForm,
+      date_of_birth: regForm.date_of_birth || null,
+      gender: regForm.gender || null,
+    };
+    const result = await dispatch(registerPatient(payload));
+    if (registerPatient.fulfilled.match(result)) {
       navigate('/', { replace: true });
     }
   };
@@ -36,41 +59,122 @@ export default function LoginPage() {
             </svg>
           </div>
           <h1>Cabinet Dentaire</h1>
-          <p>Connectez-vous pour gérer la file d’attente et les consultations.</p>
+          <p>
+            {mode === 'login'
+              ? 'Connectez-vous pour accéder à votre espace.'
+              : 'Créez un compte patient pour prendre votre ticket en ligne.'}
+          </p>
+        </div>
+
+        <div className="auth-switch">
+          <button
+            type="button"
+            className={`tab-btn ${mode === 'login' ? 'tab-btn-active' : ''}`}
+            onClick={() => {
+              dispatch(clearAuthError());
+              setMode('login');
+            }}
+          >
+            Connexion
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${mode === 'register' ? 'tab-btn-active' : ''}`}
+            onClick={() => {
+              dispatch(clearAuthError());
+              setMode('register');
+            }}
+          >
+            Inscription patient
+          </button>
         </div>
 
         {error && <div className="alert alert-error">{error}</div>}
 
-        <form onSubmit={handleSubmit} className="form-stack">
-          <div className="form-group">
-            <label htmlFor="email">Adresse e-mail</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="ex. accueil@clinique.fr"
-              required
-              autoFocus
-            />
-          </div>
+        {mode === 'login' ? (
+          <form onSubmit={handleLogin} className="form-stack">
+            <div className="form-group">
+              <label htmlFor="email">Adresse e-mail</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ex. accueil@clinique.fr"
+                required
+                autoFocus
+              />
+            </div>
 
-          <div className="form-group">
-            <label htmlFor="password">Mot de passe</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-            />
-          </div>
+            <div className="form-group">
+              <label htmlFor="password">Mot de passe</label>
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
 
-          <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
-            {loading ? 'Connexion en cours...' : 'Se connecter'}
-          </button>
-        </form>
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+              {loading ? 'Connexion en cours...' : 'Se connecter'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister} className="form-stack">
+            <div className="form-group">
+              <label htmlFor="reg-name">Nom complet *</label>
+              <input
+                id="reg-name"
+                type="text"
+                value={regForm.name}
+                onChange={(e) => setRegForm((p) => ({ ...p, name: e.target.value }))}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="reg-phone">Téléphone *</label>
+              <input
+                id="reg-phone"
+                type="text"
+                value={regForm.phone}
+                onChange={(e) => setRegForm((p) => ({ ...p, phone: e.target.value }))}
+                placeholder="06 12 34 56 78"
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="reg-email">Adresse e-mail *</label>
+              <input
+                id="reg-email"
+                type="email"
+                value={regForm.email}
+                onChange={(e) => setRegForm((p) => ({ ...p, email: e.target.value }))}
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="reg-password">Mot de passe (min. 6 caractères) *</label>
+              <input
+                id="reg-password"
+                type="password"
+                minLength={6}
+                value={regForm.password}
+                onChange={(e) => setRegForm((p) => ({ ...p, password: e.target.value }))}
+                required
+              />
+            </div>
+
+            <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
+              {loading ? 'Création...' : 'Créer mon compte patient'}
+            </button>
+          </form>
+        )}
 
         <div className="login-demo-box">
           <div className="demo-title">Comptes de démonstration</div>
@@ -85,6 +189,10 @@ export default function LoginPage() {
           <div className="demo-row">
             <span>Dentiste :</span>
             <code>dentiste@clinique.fr / password123</code>
+          </div>
+          <div className="demo-row">
+            <span>Patient :</span>
+            <code>patient@clinique.fr / password123</code>
           </div>
         </div>
       </div>

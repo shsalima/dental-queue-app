@@ -246,7 +246,7 @@ export default function PatientFormPage() {
                     <tr>
                       <th>Date</th>
                       <th>Ticket</th>
-                      <th>Motif</th>
+                      <th>Service</th>
                       <th>Praticien</th>
                       <th>Statut</th>
                     </tr>
@@ -256,7 +256,7 @@ export default function PatientFormPage() {
                       <tr key={t.id}>
                         <td>{t.queue_date}</td>
                         <td><strong>{t.ticket_number}</strong></td>
-                        <td>{t.reason || '—'}</td>
+                        <td>{t.service?.name || t.reason || '—'}</td>
                         <td>{t.dentist?.name || '—'}</td>
                         <td><StatusBadge status={t.status} /></td>
                       </tr>

@@ -19,6 +19,22 @@ export const loginUser = createAsyncThunk(
   }
 );
 
+export const registerPatient = createAsyncThunk(
+  'auth/register',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const { data } = await api.post('/register', payload);
+      localStorage.setItem('dental_token', data.token);
+      localStorage.setItem('dental_user', JSON.stringify(data.user));
+      return data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || 'Erreur lors de la création du compte.'
+      );
+    }
+  }
+);
+
 export const fetchMe = createAsyncThunk(
   'auth/me',
   async (_, { rejectWithValue }) => {
@@ -38,7 +54,7 @@ export const logoutUser = createAsyncThunk('auth/logout', async () => {
   try {
     await api.post('/logout');
   } catch {
-    // Ignorer les erreurs réseau lors de la déconnexion locale
+    // Ignorer les erreurs réseau lors de la déconnexion
   } finally {
     localStorage.removeItem('dental_token');
     localStorage.removeItem('dental_user');
@@ -70,6 +86,19 @@ const authSlice = createSlice({
         state.user = action.payload.user;
       })
       .addCase(loginUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      .addCase(registerPatient.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(registerPatient.fulfilled, (state, action) => {
+        state.loading = false;
+        state.token = action.payload.token;
+        state.user = action.payload.user;
+      })
+      .addCase(registerPatient.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       })

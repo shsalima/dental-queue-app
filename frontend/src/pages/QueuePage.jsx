@@ -22,28 +22,45 @@ export default function QueuePage() {
   const [tickets, setTickets] = useState([]);
   const [patients, setPatients] = useState([]);
   const [dentists, setDentists] = useState([]);
+  const [services, setServices] = useState([]);
+  const [guichets, setGuichets] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ patient_id: '', dentist_id: '', reason: '' });
+  const [form, setForm] = useState({
+    patient_id: '',
+    service_id: '',
+    guichet_id: '',
+    dentist_id: '',
+    reason: '',
+  });
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const canCreateTicket = user?.role === 'admin' || user?.role === 'receptionist';
+  const isPatient = user?.role === 'patient';
+  const canCreateStaffTicket = user?.role === 'admin' || user?.role === 'receptionist';
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [ticketsRes, consultRes] = await Promise.all([
-        api.get('/tickets', { params: statusFilter ? { status: statusFilter } : {} }),
-        api.get('/consultations/today'),
-      ]);
+      const ticketsRes = await api.get('/tickets', {
+        params: statusFilter ? { status: statusFilter } : {},
+      });
       setTickets(ticketsRes.data);
-      setDentists(consultRes.data.dentists || []);
 
-      if (canCreateTicket) {
-        const patientsRes = await api.get('/patients');
-        setPatients(patientsRes.data);
+      if (isPatient) {
+        const servicesRes = await api.get('/services', { params: { active: 1 } });
+        setServices(servicesRes.data);
+      } else {
+        const consultRes = await api.get('/consultations/today');
+        setDentists(consultRes.data.dentists || []);
+        setServices(consultRes.data.services || []);
+        setGuichets(consultRes.data.guichets || []);
+
+        if (canCreateStaffTicket) {
+          const patientsRes = await api.get('/patients');
+          setPatients(patientsRes.data);
+        }
       }
     } catch {
       setError('Erreur lors du chargement de la file d’attente.');
@@ -62,13 +79,22 @@ export default function QueuePage() {
     setError('');
     setMessage('');
     try {
-      const { data } = await api.post('/tickets', {
-        patient_id: Number(form.patient_id),
-        dentist_id: form.dentist_id ? Number(form.dentist_id) : null,
-        reason: form.reason || null,
-      });
-      setMessage(`Ticket ${data.ticket_number} créé pour ${data.patient?.full_name}.`);
-      setForm({ patient_id: '', dentist_id: '', reason: '' });
+      const payload = isPatient
+        ? {
+            service_id: form.service_id ? Number(form.service_id) : null,
+            reason: form.reason || null,
+          }
+        : {
+            patient_id: Number(form.patient_id),
+            service_id: form.service_id ? Number(form.service_id) : null,
+            guichet_id: form.guichet_id ? Number(form.guichet_id) : null,
+            dentist_id: form.dentist_id ? Number(form.dentist_id) : null,
+            reason: form.reason || null,
+          };
+
+      const { data } = await api.post('/tickets', payload);
+      setMessage(`Ticket ${data.ticket_number} créé.`);
+      setForm({ patient_id: '', service_id: '', guichet_id: '', dentist_id: '', reason: '' });
       await loadData();
     } catch (err) {
       setError(err.response?.data?.message || 'Impossible de créer le ticket.');
@@ -103,58 +129,100 @@ export default function QueuePage() {
     <div className="page">
       <div className="page-header">
         <div>
-          <h1>File d’attente</h1>
-          <p className="page-subtitle">Gestion des tickets du jour</p>
+          <h1>{isPatient ? 'Mes tickets' : 'File d’attente'}</h1>
+          <p className="page-subtitle">
+            {isPatient ? 'Vos passages du jour' : 'Gestion des tickets du jour'}
+          </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={handleCallNext}
-          disabled={actionLoading}
-        >
-          Appeler le patient suivant
-        </button>
+        {!isPatient && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={handleCallNext}
+            disabled={actionLoading}
+          >
+            Appeler le patient suivant
+          </button>
+        )}
       </div>
 
       {(error || queueError) && <div className="alert alert-error">{error || queueError}</div>}
       {message && <div className="alert alert-success">{message}</div>}
 
-      {canCreateTicket && (
+      {(canCreateStaffTicket || isPatient) && (
         <section className="card">
-          <h2>Créer un ticket</h2>
+          <h2>{isPatient ? 'Prendre un ticket' : 'Créer un ticket'}</h2>
           <form onSubmit={handleCreateTicket} className="inline-form">
+            {canCreateStaffTicket && (
+              <div className="form-group">
+                <label htmlFor="patient_id">Patient *</label>
+                <select
+                  id="patient_id"
+                  value={form.patient_id}
+                  onChange={(e) => setForm((p) => ({ ...p, patient_id: e.target.value }))}
+                  required
+                >
+                  <option value="">Sélectionner un patient</option>
+                  {patients.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.full_name} ({p.phone})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="form-group">
-              <label htmlFor="patient_id">Patient *</label>
+              <label htmlFor="service_id">Service dentaire</label>
               <select
-                id="patient_id"
-                value={form.patient_id}
-                onChange={(e) => setForm((p) => ({ ...p, patient_id: e.target.value }))}
-                required
+                id="service_id"
+                value={form.service_id}
+                onChange={(e) => setForm((p) => ({ ...p, service_id: e.target.value }))}
               >
-                <option value="">Sélectionner un patient</option>
-                {patients.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.full_name} ({p.phone})
+                <option value="">Service général</option>
+                {services.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
                   </option>
                 ))}
               </select>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="dentist_id">Dentiste (optionnel)</label>
-              <select
-                id="dentist_id"
-                value={form.dentist_id}
-                onChange={(e) => setForm((p) => ({ ...p, dentist_id: e.target.value }))}
-              >
-                <option value="">Premier disponible</option>
-                {dentists.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {canCreateStaffTicket && (
+              <>
+                <div className="form-group">
+                  <label htmlFor="guichet_id">Guichet</label>
+                  <select
+                    id="guichet_id"
+                    value={form.guichet_id}
+                    onChange={(e) => setForm((p) => ({ ...p, guichet_id: e.target.value }))}
+                  >
+                    <option value="">Automatique</option>
+                    {guichets.filter((g) => g.is_open).map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.code} — {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="dentist_id">Dentiste</label>
+                  <select
+                    id="dentist_id"
+                    value={form.dentist_id}
+                    onChange={(e) => setForm((p) => ({ ...p, dentist_id: e.target.value }))}
+                  >
+                    <option value="">Premier disponible</option>
+                    {dentists.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
 
             <div className="form-group">
               <label htmlFor="reason">Motif de visite</label>
@@ -203,39 +271,48 @@ export default function QueuePage() {
               <thead>
                 <tr>
                   <th>Ticket</th>
-                  <th>Patient</th>
-                  <th>Motif</th>
+                  {!isPatient && <th>Patient</th>}
+                  <th>Service</th>
+                  <th>Guichet</th>
                   <th>Praticien</th>
                   <th>Statut</th>
-                  <th>Modifier le statut</th>
+                  {!isPatient && <th>Modifier le statut</th>}
                 </tr>
               </thead>
               <tbody>
                 {tickets.map((ticket) => (
                   <tr key={ticket.id}>
                     <td><strong>{ticket.ticket_number}</strong></td>
+                    {!isPatient && (
+                      <td>
+                        <div>{ticket.patient?.full_name}</div>
+                        <small className="muted">{ticket.patient?.phone}</small>
+                      </td>
+                    )}
                     <td>
-                      <div>{ticket.patient?.full_name}</div>
-                      <small className="muted">{ticket.patient?.phone}</small>
+                      <div>{ticket.service?.name || '—'}</div>
+                      {ticket.reason && <small className="muted">{ticket.reason}</small>}
                     </td>
-                    <td>{ticket.reason || '—'}</td>
+                    <td>{ticket.guichet?.code || '—'}</td>
                     <td>{ticket.dentist?.name || 'Non assigné'}</td>
                     <td><StatusBadge status={ticket.status} /></td>
-                    <td>
-                      <select
-                        className="status-select"
-                        value={ticket.status}
-                        onChange={(e) => handleStatusChange(ticket.id, e.target.value)}
-                        disabled={actionLoading}
-                        aria-label={`Statut du ticket ${ticket.ticket_number}`}
-                      >
-                        {STATUS_OPTIONS.filter((o) => o.value !== '').map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
+                    {!isPatient && (
+                      <td>
+                        <select
+                          className="status-select"
+                          value={ticket.status}
+                          onChange={(e) => handleStatusChange(ticket.id, e.target.value)}
+                          disabled={actionLoading}
+                          aria-label={`Statut du ticket ${ticket.ticket_number}`}
+                        >
+                          {STATUS_OPTIONS.filter((o) => o.value !== '').map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
