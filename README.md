@@ -81,34 +81,47 @@ dental-queue-app/
 └── README.md
 ```
 
-## 🚀 Installation et lancement
+## 🚀 Installation et lancement (Windows CMD avec XAMPP `C:\xampp_new`)
 
-### 1. Frontend
+### 1. Base de données MySQL (`xampp_new`)
 
-```bash
+1. Ouvrez **XAMPP Control Panel** (`C:\xampp_new\xampp-control.exe`) et démarrez **MySQL** (port `3306`).
+2. Créez la base `dental_queue` :
+
+```cmd
+C:\xampp_new\mysql\bin\mysql.exe -u root -e "CREATE DATABASE IF NOT EXISTS dental_queue CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+### 2. Backend Laravel
+
+```cmd
+cd backend
+copy .env.example .env
+C:\xampp_new\php\php.exe artisan key:generate
+C:\xampp_new\php\php.exe artisan migrate --seed
+C:\xampp_new\php\php.exe artisan serve --host=127.0.0.1 --port=8000
+```
+
+### 3. Frontend React + Vite
+
+```cmd
 cd frontend
 npm install
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-### 2. Backend
+Ouvrez ensuite `http://127.0.0.1:5173`. Consultez [explication.md](./explication.md) pour le guide complet pas à pas.
 
-```bash
-cd backend
-composer install
-php artisan serve
-```
+## 🔐 Comptes de démonstration
 
-### 3. Base de données
-
-- Installer et lancer MySQL.
-- Créer une base de données nommée `dental_queue`.
-- Configurer les paramètres de connexion dans le fichier `.env` du backend.
-- Exécuter les migrations Laravel.
+- **Administrateur :** `admin@clinique.fr` / `password123`
+- **Réceptionniste :** `accueil@clinique.fr` / `password123`
+- **Dentiste :** `dentiste@clinique.fr` / `password123`
+- **Patient :** `patient@clinique.fr` / `password123`
 
 ## 📌 État du projet
 
-Projet en cours de développement.
+Application complète et fonctionnelle connectée à MySQL (`feature/database`, `feature/backend`, `feature/frontend` fusionnées sur `main`).
 
 ## 👨‍💻 Projet académique
 
