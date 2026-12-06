@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,8 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:6'],
-            'role' => ['required', 'in:admin,receptionist,dentist'],
+            'role' => ['required', 'in:admin,receptionist,dentist,patient'],
+            'phone' => ['nullable', 'string', 'max:50'],
             'is_active' => ['boolean'],
         ]);
 
@@ -38,6 +40,16 @@ class UserController extends Controller
             'role' => $data['role'],
             'is_active' => $data['is_active'] ?? true,
         ]);
+
+        if ($user->role === 'patient') {
+            Patient::firstOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'full_name' => $user->name,
+                    'phone' => $data['phone'] ?? 'Non renseigné',
+                ]
+            );
+        }
 
         return response()->json([
             'id' => $user->id,
@@ -55,7 +67,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'password' => ['nullable', 'string', 'min:6'],
-            'role' => ['required', 'in:admin,receptionist,dentist'],
+            'role' => ['required', 'in:admin,receptionist,dentist,patient'],
             'is_active' => ['required', 'boolean'],
         ]);
 
@@ -71,6 +83,14 @@ class UserController extends Controller
         }
 
         $user->update($updates);
+
+        if ($user->role === 'patient' && ! $user->patientProfile) {
+            Patient::create([
+                'user_id' => $user->id,
+                'full_name' => $user->name,
+                'phone' => 'Non renseigné',
+            ]);
+        }
 
         return response()->json([
             'id' => $user->id,

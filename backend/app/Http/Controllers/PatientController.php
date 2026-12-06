@@ -45,7 +45,7 @@ class PatientController extends Controller
     {
         $patient->load([
             'tickets' => fn ($query) => $query
-                ->with('dentist:id,name')
+                ->with(['dentist:id,name', 'service:id,name', 'guichet:id,name,code', 'consultation'])
                 ->orderByDesc('queue_date')
                 ->orderByDesc('id'),
         ]);
