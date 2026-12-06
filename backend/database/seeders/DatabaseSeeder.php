@@ -7,6 +7,7 @@ use App\Models\Patient;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class DatabaseSeeder extends Seeder
 {
@@ -60,8 +61,99 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $patientUser = User::updateOrCreate(
+            ['email' => 'patient@clinique.fr'],
+            [
+                'name' => 'Youssef El Amrani',
+                'password' => 'password123',
+                'role' => 'patient',
+                'is_active' => true,
+            ]
+        );
+
+        $servicesData = [
+            [
+                'name' => 'Consultation générale',
+                'description' => 'Bilan bucco-dentaire complet et diagnostic.',
+                'duration_minutes' => 20,
+                'price' => 250.00,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Détartrage et polissage',
+                'description' => 'Nettoyage complet des dents et gencives.',
+                'duration_minutes' => 30,
+                'price' => 400.00,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Soin de carie',
+                'description' => 'Traitement conservateur et obturation composite.',
+                'duration_minutes' => 45,
+                'price' => 500.00,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Extraction dentaire',
+                'description' => 'Extraction simple sous anesthésie locale.',
+                'duration_minutes' => 30,
+                'price' => 450.00,
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Radiographie panoramique',
+                'description' => 'Imagerie dentaire panoramique haute précision.',
+                'duration_minutes' => 15,
+                'price' => 300.00,
+                'is_active' => true,
+            ],
+        ];
+
+        $serviceIds = [];
+        foreach ($servicesData as $service) {
+            $existing = DB::table('services')->where('name', $service['name'])->first();
+            if ($existing) {
+                $serviceIds[] = $existing->id;
+            } else {
+                $serviceIds[] = DB::table('services')->insertGetId([
+                    ...$service,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        $guichet1 = DB::table('guichets')->where('code', 'G-01')->first();
+        if (! $guichet1) {
+            $guichet1Id = DB::table('guichets')->insertGetId([
+                'name' => 'Guichet 1 — Accueil principal',
+                'code' => 'G-01',
+                'receptionist_id' => $receptionist->id,
+                'is_open' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } else {
+            $guichet1Id = $guichet1->id;
+        }
+
+        $guichet2 = DB::table('guichets')->where('code', 'G-02')->first();
+        if (! $guichet2) {
+            $guichet2Id = DB::table('guichets')->insertGetId([
+                'name' => 'Guichet 2 — Urgences & Suivi',
+                'code' => 'G-02',
+                'receptionist_id' => null,
+                'is_open' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } else {
+            $guichet2Id = $guichet2->id;
+        }
+
         $patientsData = [
             [
+                'user_id' => $patientUser->id,
                 'full_name' => 'Youssef El Amrani',
                 'phone' => '06 12 45 78 90',
                 'date_of_birth' => '1988-05-14',
@@ -69,6 +161,7 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Sensibilité dentaire côté droit.',
             ],
             [
+                'user_id' => null,
                 'full_name' => 'Camille Lefèvre',
                 'phone' => '06 23 89 41 12',
                 'date_of_birth' => '1994-11-02',
@@ -76,6 +169,7 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Contrôle annuel et détartrage.',
             ],
             [
+                'user_id' => null,
                 'full_name' => 'Mehdi Bouzid',
                 'phone' => '06 54 32 10 87',
                 'date_of_birth' => '1979-03-22',
@@ -83,6 +177,7 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Allergie à la pénicilline.',
             ],
             [
+                'user_id' => null,
                 'full_name' => 'Julie Bernard',
                 'phone' => '07 81 24 66 39',
                 'date_of_birth' => '2001-08-19',
@@ -90,6 +185,7 @@ class DatabaseSeeder extends Seeder
                 'notes' => null,
             ],
             [
+                'user_id' => null,
                 'full_name' => 'Thomas Petit',
                 'phone' => '06 99 15 44 20',
                 'date_of_birth' => '1985-01-30',
@@ -97,6 +193,7 @@ class DatabaseSeeder extends Seeder
                 'notes' => 'Suivi pose de couronne.',
             ],
             [
+                'user_id' => null,
                 'full_name' => 'Salma Khelifi',
                 'phone' => '07 62 33 18 05',
                 'date_of_birth' => '1992-07-09',
@@ -107,19 +204,25 @@ class DatabaseSeeder extends Seeder
 
         $patients = [];
         foreach ($patientsData as $pData) {
-            $patients[] = Patient::firstOrCreate(
+            $patient = Patient::firstOrCreate(
                 ['phone' => $pData['phone']],
                 $pData
             );
+            if ($pData['user_id'] && ! $patient->user_id) {
+                $patient->update(['user_id' => $pData['user_id']]);
+            }
+            $patients[] = $patient;
         }
 
         $today = now()->toDateString();
 
         if (Ticket::whereDate('queue_date', $today)->count() === 0) {
-            Ticket::create([
+            $t1 = Ticket::create([
                 'patient_id' => $patients[0]->id,
                 'dentist_id' => $dentist1->id,
                 'created_by' => $receptionist->id,
+                'service_id' => $serviceIds[1] ?? null,
+                'guichet_id' => $guichet1Id,
                 'ticket_number' => 'D-001',
                 'queue_date' => $today,
                 'status' => Ticket::STATUS_COMPLETED,
@@ -130,10 +233,27 @@ class DatabaseSeeder extends Seeder
                 'completed_at' => now()->subMinutes(20),
             ]);
 
-            Ticket::create([
+            DB::table('consultations')->insert([
+                'ticket_id' => $t1->id,
+                'patient_id' => $patients[0]->id,
+                'dentist_id' => $dentist1->id,
+                'service_id' => $serviceIds[1] ?? null,
+                'diagnosis' => 'Tartre supra-gingival modéré',
+                'treatment' => 'Détartrage ultrasonique et polissage',
+                'notes' => 'Détartrage complet effectué sans anomalie.',
+                'status' => 'completed',
+                'started_at' => now()->subMinutes(45),
+                'ended_at' => now()->subMinutes(20),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            $t2 = Ticket::create([
                 'patient_id' => $patients[1]->id,
                 'dentist_id' => $dentist1->id,
                 'created_by' => $receptionist->id,
+                'service_id' => $serviceIds[0] ?? null,
+                'guichet_id' => $guichet1Id,
                 'ticket_number' => 'D-002',
                 'queue_date' => $today,
                 'status' => Ticket::STATUS_IN_CONSULTATION,
@@ -142,10 +262,27 @@ class DatabaseSeeder extends Seeder
                 'started_at' => now()->subMinutes(10),
             ]);
 
+            DB::table('consultations')->insert([
+                'ticket_id' => $t2->id,
+                'patient_id' => $patients[1]->id,
+                'dentist_id' => $dentist1->id,
+                'service_id' => $serviceIds[0] ?? null,
+                'diagnosis' => null,
+                'treatment' => null,
+                'notes' => 'Examen clinique en cours.',
+                'status' => 'in_progress',
+                'started_at' => now()->subMinutes(10),
+                'ended_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             Ticket::create([
                 'patient_id' => $patients[2]->id,
                 'dentist_id' => $dentist2->id,
                 'created_by' => $receptionist->id,
+                'service_id' => $serviceIds[2] ?? null,
+                'guichet_id' => $guichet2Id,
                 'ticket_number' => 'D-003',
                 'queue_date' => $today,
                 'status' => Ticket::STATUS_WAITING,
@@ -156,6 +293,8 @@ class DatabaseSeeder extends Seeder
                 'patient_id' => $patients[3]->id,
                 'dentist_id' => null,
                 'created_by' => $admin->id,
+                'service_id' => $serviceIds[0] ?? null,
+                'guichet_id' => $guichet1Id,
                 'ticket_number' => 'D-004',
                 'queue_date' => $today,
                 'status' => Ticket::STATUS_WAITING,
@@ -165,10 +304,12 @@ class DatabaseSeeder extends Seeder
 
         $yesterday = now()->subDay()->toDateString();
         if (Ticket::whereDate('queue_date', $yesterday)->count() === 0) {
-            Ticket::create([
+            $ty1 = Ticket::create([
                 'patient_id' => $patients[4]->id,
                 'dentist_id' => $dentist1->id,
                 'created_by' => $receptionist->id,
+                'service_id' => $serviceIds[2] ?? null,
+                'guichet_id' => $guichet1Id,
                 'ticket_number' => 'D-001',
                 'queue_date' => $yesterday,
                 'status' => Ticket::STATUS_COMPLETED,
@@ -179,10 +320,27 @@ class DatabaseSeeder extends Seeder
                 'completed_at' => now()->subDay()->setHour(10)->addMinutes(35),
             ]);
 
+            DB::table('consultations')->insert([
+                'ticket_id' => $ty1->id,
+                'patient_id' => $patients[4]->id,
+                'dentist_id' => $dentist1->id,
+                'service_id' => $serviceIds[2] ?? null,
+                'diagnosis' => 'Dent 26 restaurée',
+                'treatment' => 'Scellement couronne céramo-métallique',
+                'notes' => 'Couronne scellée, contrôle ok.',
+                'status' => 'completed',
+                'started_at' => now()->subDay()->setHour(10)->addMinutes(5),
+                'ended_at' => now()->subDay()->setHour(10)->addMinutes(35),
+                'created_at' => now()->subDay(),
+                'updated_at' => now()->subDay(),
+            ]);
+
             Ticket::create([
                 'patient_id' => $patients[5]->id,
                 'dentist_id' => $dentist2->id,
                 'created_by' => $receptionist->id,
+                'service_id' => $serviceIds[3] ?? null,
+                'guichet_id' => $guichet2Id,
                 'ticket_number' => 'D-002',
                 'queue_date' => $yesterday,
                 'status' => Ticket::STATUS_ABSENT,
