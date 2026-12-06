@@ -111,6 +111,30 @@ export default function StatisticsPage() {
           </div>
         </section>
       </div>
+
+      {stats.by_service?.length > 0 && (
+        <section className="card">
+          <h2>Répartition par service dentaire (7 derniers jours)</h2>
+          <div className="table-responsive">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Service</th>
+                  <th>Nombre de tickets</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.by_service.map((row) => (
+                  <tr key={row.service}>
+                    <td>{row.service}</td>
+                    <td><strong>{row.count}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
