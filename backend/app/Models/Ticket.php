@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Ticket extends Model
 {
@@ -21,6 +22,8 @@ class Ticket extends Model
         'patient_id',
         'dentist_id',
         'created_by',
+        'service_id',
+        'guichet_id',
         'ticket_number',
         'queue_date',
         'status',
@@ -54,5 +57,20 @@ class Ticket extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    public function guichet(): BelongsTo
+    {
+        return $this->belongsTo(Guichet::class);
+    }
+
+    public function consultation(): HasOne
+    {
+        return $this->hasOne(Consultation::class);
     }
 }
