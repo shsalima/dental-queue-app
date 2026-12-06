@@ -38,7 +38,14 @@ export default function App() {
         <Route index element={<DashboardPage />} />
         <Route path="queue" element={<QueuePage />} />
         <Route path="consultations" element={<ConsultationsPage />} />
-        <Route path="patients" element={<PatientsPage />} />
+        <Route
+          path="patients"
+          element={
+            <ProtectedRoute roles={['admin', 'receptionist', 'dentist']}>
+              <PatientsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="patients/new"
           element={
@@ -47,7 +54,14 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="patients/:id" element={<PatientFormPage />} />
+        <Route
+          path="patients/:id"
+          element={
+            <ProtectedRoute roles={['admin', 'receptionist', 'dentist']}>
+              <PatientFormPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="patients/:id/edit"
           element={
@@ -56,7 +70,14 @@ export default function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="statistics" element={<StatisticsPage />} />
+        <Route
+          path="statistics"
+          element={
+            <ProtectedRoute roles={['admin', 'receptionist', 'dentist']}>
+              <StatisticsPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="staff"
           element={

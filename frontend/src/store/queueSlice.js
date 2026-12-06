@@ -32,12 +32,16 @@ export const callNextPatient = createAsyncThunk(
 
 export const updateTicketStatus = createAsyncThunk(
   'queue/updateStatus',
-  async ({ id, status, consultation_notes, dentist_id }, { dispatch, rejectWithValue }) => {
+  async ({ id, status, consultation_notes, diagnosis, treatment, dentist_id, guichet_id, service_id }, { dispatch, rejectWithValue }) => {
     try {
       const { data } = await api.patch(`/tickets/${id}/status`, {
         status,
         consultation_notes,
+        diagnosis,
+        treatment,
         dentist_id,
+        guichet_id,
+        service_id,
       });
       await dispatch(fetchDashboard());
       return data;
@@ -65,6 +69,12 @@ const queueSlice = createSlice({
     },
     currentPatient: null,
     waitingQueue: [],
+    services: [],
+    guichets: [],
+    currentTicketNumber: null,
+    currentGuichet: null,
+    myTicket: null,
+    aheadCount: 0,
     loading: false,
     actionLoading: false,
     error: null,
@@ -85,8 +95,14 @@ const queueSlice = createSlice({
         state.clinicName = action.payload.clinic_name;
         state.date = action.payload.date;
         state.counts = action.payload.counts;
-        state.currentPatient = action.payload.current_patient;
-        state.waitingQueue = action.payload.waiting_queue;
+        state.currentPatient = action.payload.current_patient || null;
+        state.waitingQueue = action.payload.waiting_queue || [];
+        state.services = action.payload.services || [];
+        state.guichets = action.payload.guichets || [];
+        state.currentTicketNumber = action.payload.current_ticket_number || null;
+        state.currentGuichet = action.payload.current_guichet || null;
+        state.myTicket = action.payload.my_ticket || null;
+        state.aheadCount = action.payload.ahead_count || 0;
       })
       .addCase(fetchDashboard.rejected, (state, action) => {
         state.loading = false;
