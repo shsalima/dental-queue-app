@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import api from '../services/api';
+import { clinicApi } from '../services/api';
 
 const savedUser = localStorage.getItem('dental_user');
 
@@ -7,7 +7,7 @@ export const loginUser = createAsyncThunk(
   'auth/login',
   async (credentials, { rejectWithValue }) => {
     try {
-      const { data } = await api.post('/login', credentials);
+      const { data } = await clinicApi.post('/login', credentials);
       localStorage.setItem('dental_token', data.token);
       localStorage.setItem('dental_user', JSON.stringify(data.user));
       return data;
@@ -23,7 +23,7 @@ export const registerPatient = createAsyncThunk(
   'auth/register',
   async (payload, { rejectWithValue }) => {
     try {
-      const { data } = await api.post('/register', payload);
+      const { data } = await clinicApi.post('/register', payload);
       localStorage.setItem('dental_token', data.token);
       localStorage.setItem('dental_user', JSON.stringify(data.user));
       return data;
@@ -39,7 +39,7 @@ export const fetchMe = createAsyncThunk(
   'auth/me',
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await api.get('/me');
+      const { data } = await clinicApi.get('/me');
       localStorage.setItem('dental_user', JSON.stringify(data));
       return data;
     } catch (error) {
@@ -52,7 +52,7 @@ export const fetchMe = createAsyncThunk(
 
 export const logoutUser = createAsyncThunk('auth/logout', async () => {
   try {
-    await api.post('/logout');
+    await clinicApi.post('/logout');
   } catch {
     // Ignorer les erreurs réseau lors de la déconnexion
   } finally {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import StatusBadge from '../components/StatusBadge';
-import api from '../services/api';
+import { clinicApi, queueApi } from '../services/api';
 import { callNextPatient, clearQueueError, updateTicketStatus } from '../store/queueSlice';
 
 const STATUS_OPTIONS = [
@@ -43,22 +43,22 @@ export default function QueuePage() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const ticketsRes = await api.get('/tickets', {
+      const ticketsRes = await queueApi.get('/tickets', {
         params: statusFilter ? { status: statusFilter } : {},
       });
       setTickets(ticketsRes.data);
 
       if (isPatient) {
-        const servicesRes = await api.get('/services', { params: { active: 1 } });
+        const servicesRes = await clinicApi.get('/services', { params: { active: 1 } });
         setServices(servicesRes.data);
       } else {
-        const consultRes = await api.get('/consultations/today');
+        const consultRes = await queueApi.get('/consultations/today');
         setDentists(consultRes.data.dentists || []);
         setServices(consultRes.data.services || []);
         setGuichets(consultRes.data.guichets || []);
 
         if (canCreateStaffTicket) {
-          const patientsRes = await api.get('/patients');
+          const patientsRes = await clinicApi.get('/patients');
           setPatients(patientsRes.data);
         }
       }
@@ -92,7 +92,7 @@ export default function QueuePage() {
             reason: form.reason || null,
           };
 
-      const { data } = await api.post('/tickets', payload);
+      const { data } = await queueApi.post('/tickets', payload);
       setMessage(`Ticket ${data.ticket_number} créé.`);
       setForm({ patient_id: '', service_id: '', guichet_id: '', dentist_id: '', reason: '' });
       await loadData();

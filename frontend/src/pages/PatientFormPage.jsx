@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
-import api from '../services/api';
+import { clinicApi, queueApi } from '../services/api';
 
 export default function PatientFormPage() {
   const { id } = useParams();
@@ -31,10 +31,13 @@ export default function PatientFormPage() {
     if (!id) return;
     let active = true;
     setLoading(true);
-    api
-      .get(`/patients/${id}`)
-      .then(({ data }) => {
+    Promise.all([
+      clinicApi.get(`/patients/${id}`),
+      queueApi.get('/tickets', { params: { patient_id: id, all: 1 } }).catch(() => ({ data: [] })),
+    ])
+      .then(([patientRes, ticketsRes]) => {
         if (!active) return;
+        const data = patientRes.data;
         setForm({
           full_name: data.full_name || '',
           phone: data.phone || '',
@@ -42,7 +45,7 @@ export default function PatientFormPage() {
           gender: data.gender || '',
           notes: data.notes || '',
         });
-        setHistory(data.tickets || []);
+        setHistory(ticketsRes.data || []);
       })
       .catch(() => {
         if (active) setError('Impossible de charger ce dossier patient.');
@@ -74,9 +77,9 @@ export default function PatientFormPage() {
 
     try {
       if (isCreate) {
-        await api.post('/patients', payload);
+        await clinicApi.post('/patients', payload);
       } else {
-        await api.put(`/patients/${id}`, payload);
+        await clinicApi.put(`/patients/${id}`, payload);
       }
       navigate('/patients');
     } catch (err) {

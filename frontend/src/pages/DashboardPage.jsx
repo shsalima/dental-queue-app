@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 import StatCard from '../components/StatCard';
 import StatusBadge from '../components/StatusBadge';
-import api from '../services/api';
+import { clinicApi, queueApi } from '../services/api';
 import {
   callNextPatient,
   clearQueueError,
@@ -71,7 +71,7 @@ export default function DashboardPage() {
     setLocalError('');
     setFeedback('');
     try {
-      await api.put(`/guichets/${g.id}`, {
+      await clinicApi.put(`/guichets/${g.id}`, {
         name: g.name,
         code: g.code,
         receptionist_id: g.receptionist_id,
@@ -90,7 +90,7 @@ export default function DashboardPage() {
     setLocalError('');
     setFeedback('');
     try {
-      const { data } = await api.post('/tickets', {
+      const { data } = await queueApi.post('/tickets', {
         service_id: ticketForm.service_id ? Number(ticketForm.service_id) : null,
         reason: ticketForm.reason || null,
       });

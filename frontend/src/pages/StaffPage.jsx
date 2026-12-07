@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import api from '../services/api';
+import { clinicApi } from '../services/api';
 import { fetchDashboard } from '../store/queueSlice';
 
 const ROLE_LABELS = {
@@ -67,10 +67,10 @@ export default function StaffPage() {
     setLoading(true);
     try {
       const [usersRes, servicesRes, guichetsRes, settingsRes] = await Promise.all([
-        api.get('/users'),
-        api.get('/services'),
-        api.get('/guichets'),
-        api.get('/settings'),
+        clinicApi.get('/users'),
+        clinicApi.get('/services'),
+        clinicApi.get('/guichets'),
+        clinicApi.get('/settings'),
       ]);
       setUsers(usersRes.data);
       setServices(servicesRes.data);
@@ -95,10 +95,10 @@ export default function StaffPage() {
     setMessage('');
     try {
       if (editingUserId) {
-        await api.put(`/users/${editingUserId}`, userForm);
+        await clinicApi.put(`/users/${editingUserId}`, userForm);
         setMessage('Compte mis à jour avec succès.');
       } else {
-        await api.post('/users', userForm);
+        await clinicApi.post('/users', userForm);
         setMessage('Nouvel utilisateur créé avec succès.');
       }
       setUserForm(EMPTY_USER);
@@ -114,7 +114,7 @@ export default function StaffPage() {
     setError('');
     setMessage('');
     try {
-      await api.delete(`/users/${u.id}`);
+      await clinicApi.delete(`/users/${u.id}`);
       setMessage('Compte supprimé.');
       await loadAll();
     } catch (err) {
@@ -133,10 +133,10 @@ export default function StaffPage() {
         price: Number(serviceForm.price),
       };
       if (editingServiceId) {
-        await api.put(`/services/${editingServiceId}`, payload);
+        await clinicApi.put(`/services/${editingServiceId}`, payload);
         setMessage('Service dentaire mis à jour.');
       } else {
-        await api.post('/services', payload);
+        await clinicApi.post('/services', payload);
         setMessage('Service dentaire ajouté.');
       }
       setServiceForm(EMPTY_SERVICE);
@@ -153,7 +153,7 @@ export default function StaffPage() {
     setError('');
     setMessage('');
     try {
-      await api.delete(`/services/${s.id}`);
+      await clinicApi.delete(`/services/${s.id}`);
       setMessage('Service supprimé.');
       await loadAll();
     } catch (err) {
@@ -171,10 +171,10 @@ export default function StaffPage() {
         receptionist_id: guichetForm.receptionist_id ? Number(guichetForm.receptionist_id) : null,
       };
       if (editingGuichetId) {
-        await api.put(`/guichets/${editingGuichetId}`, payload);
+        await clinicApi.put(`/guichets/${editingGuichetId}`, payload);
         setMessage('Guichet mis à jour.');
       } else {
-        await api.post('/guichets', payload);
+        await clinicApi.post('/guichets', payload);
         setMessage('Guichet créé.');
       }
       setGuichetForm(EMPTY_GUICHET);
@@ -191,7 +191,7 @@ export default function StaffPage() {
     setError('');
     setMessage('');
     try {
-      await api.delete(`/guichets/${g.id}`);
+      await clinicApi.delete(`/guichets/${g.id}`);
       setMessage('Guichet supprimé.');
       await loadAll();
     } catch (err) {
@@ -204,7 +204,7 @@ export default function StaffPage() {
     setError('');
     setMessage('');
     try {
-      const { data } = await api.put('/settings', settings);
+      const { data } = await clinicApi.put('/settings', settings);
       setSettings(data);
       setMessage('Paramètres du cabinet enregistrés.');
       dispatch(fetchDashboard());

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import StatusBadge from '../components/StatusBadge';
-import api from '../services/api';
+import { queueApi } from '../services/api';
 import { callNextPatient, clearQueueError, updateTicketStatus } from '../store/queueSlice';
 
 export default function ConsultationsPage() {
@@ -24,10 +24,10 @@ export default function ConsultationsPage() {
     setError('');
     try {
       if (isPatient) {
-        const { data } = await api.get('/consultations');
+        const { data } = await queueApi.get('/consultations');
         setMyConsultations(data);
       } else {
-        const { data } = await api.get('/consultations/today');
+        const { data } = await queueApi.get('/consultations/today');
         const rows = data.tickets || [];
         setTickets(rows);
         const initial = {};

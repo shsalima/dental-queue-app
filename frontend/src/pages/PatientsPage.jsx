@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
-import api from '../services/api';
+import { clinicApi, queueApi } from '../services/api';
 
 export default function PatientsPage() {
   const { user } = useSelector((state) => state.auth);
@@ -18,10 +18,24 @@ export default function PatientsPage() {
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.get('/patients', {
-        params: query ? { search: query } : {},
+      const [patientsRes, ticketsRes] = await Promise.all([
+        clinicApi.get('/patients', {
+          params: query ? { search: query } : {},
+        }),
+        queueApi.get('/tickets', { params: { all: 1 } }).catch(() => ({ data: [] })),
+      ]);
+
+      const countsByPatient = {};
+      (ticketsRes.data || []).forEach((t) => {
+        countsByPatient[t.patient_id] = (countsByPatient[t.patient_id] || 0) + 1;
       });
-      setPatients(data);
+
+      setPatients(
+        patientsRes.data.map((p) => ({
+          ...p,
+          tickets_count: countsByPatient[p.id] || 0,
+        }))
+      );
     } catch {
       setError('Impossible de charger la liste des patients.');
     } finally {
@@ -45,7 +59,7 @@ export default function PatientsPage() {
     setError('');
     setFeedback('');
     try {
-      await api.delete(`/patients/${patient.id}`);
+      await clinicApi.delete(`/patients/${patient.id}`);
       setFeedback('Patient supprimé avec succès.');
       loadPatients(search);
     } catch (err) {

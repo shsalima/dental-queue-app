@@ -1,11 +1,11 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import api from '../services/api';
+import { queueApi } from '../services/api';
 
 export const fetchDashboard = createAsyncThunk(
   'queue/fetchDashboard',
   async (_, { rejectWithValue }) => {
     try {
-      const { data } = await api.get('/dashboard');
+      const { data } = await queueApi.get('/dashboard');
       return data;
     } catch (error) {
       return rejectWithValue(
@@ -19,7 +19,7 @@ export const callNextPatient = createAsyncThunk(
   'queue/callNext',
   async (payload = {}, { dispatch, rejectWithValue }) => {
     try {
-      const { data } = await api.post('/tickets/call-next', payload);
+      const { data } = await queueApi.post('/tickets/call-next', payload);
       await dispatch(fetchDashboard());
       return data;
     } catch (error) {
@@ -34,7 +34,7 @@ export const updateTicketStatus = createAsyncThunk(
   'queue/updateStatus',
   async ({ id, status, consultation_notes, diagnosis, treatment, dentist_id, guichet_id, service_id }, { dispatch, rejectWithValue }) => {
     try {
-      const { data } = await api.patch(`/tickets/${id}/status`, {
+      const { data } = await queueApi.patch(`/tickets/${id}/status`, {
         status,
         consultation_notes,
         diagnosis,

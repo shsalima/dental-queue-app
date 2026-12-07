@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import StatCard from '../components/StatCard';
-import api from '../services/api';
+import { queueApi } from '../services/api';
 
 export default function StatisticsPage() {
   const [stats, setStats] = useState(null);
@@ -8,7 +8,7 @@ export default function StatisticsPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api
+    queueApi
       .get('/statistics')
       .then(({ data }) => setStats(data))
       .catch(() => setError('Impossible de charger les statistiques.'))
