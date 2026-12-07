@@ -2,6 +2,12 @@
 backend/.env
 backend/.env.*
 !backend/.env.example
+clinic-service/.env
+clinic-service/.env.*
+!clinic-service/.env.example
+queue-service/.env
+queue-service/.env.*
+!queue-service/.env.example
 composer.phar
 *.log
 .DS_Store
